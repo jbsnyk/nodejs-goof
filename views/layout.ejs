@@ -16,7 +16,7 @@
 
         <form ref='uploadForm' 
             id='uploadForm' 
-            action='/import' 
+            action='/import?_csrf=<%= csrfToken %>' 
             method='post' 
             encType="multipart/form-data">
                 <input type="file" name="importFile" />

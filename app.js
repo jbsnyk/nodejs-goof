@@ -9,11 +9,13 @@ require('./typeorm-db')
 var st = require('st');
 var crypto = require('crypto');
 var express = require('express');
-var http = require('http');
+var https = require('https');
+var fs = require('fs');
 var path = require('path');
 var ejsEngine = require('ejs-locals');
 var bodyParser = require('body-parser');
 var session = require('express-session')
+var csrf = require('csurf');
 var methodOverride = require('method-override');
 var logger = require('morgan');
 var errorHandler = require('errorhandler');
@@ -26,6 +28,7 @@ var cons = require('consolidate');
 const hbs = require('hbs')
 
 var app = express();
+app.disable('x-powered-by');
 var routes = require('./routes');
 var routesUsers = require('./routes/users.js')
 
@@ -42,11 +45,16 @@ app.use(methodOverride());
 app.use(session({
   secret: 'keyboard cat',
   name: 'connect.sid',
-  cookie: { path: '/' }
+  cookie: { path: '/', secure: true, httpOnly: true }
 }))
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(fileUpload());
+app.use(csrf());
+app.use(function (req, res, next) {
+  res.locals.csrfToken = req.csrfToken();
+  next();
+});
 
 // Routes
 app.use(routes.current_user);
@@ -83,6 +91,9 @@ if (app.get('env') == 'development') {
 var token = 'SECRET_TOKEN_f8ed84e8f41e4146403dd4a6bbcea5e418d23a9';
 console.log('token: ' + token);
 
-http.createServer(app).listen(app.get('port'), function () {
+https.createServer({
+  key: fs.readFileSync(process.env.TLS_KEY_PATH || './certs/server.key'),
+  cert: fs.readFileSync(process.env.TLS_CERT_PATH || './certs/server.crt')
+}, app).listen(app.get('port'), function () {
   console.log('Express server listening on port ' + app.get('port'));
 });
